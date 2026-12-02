@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CryptoPro · Laboratório</title>
+<meta name="description" content="Laboratório de criptografia do CryptoPro: AES, RSA, hash de senha, assinatura digital, JWT e simulação de ataques.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="/styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230b84c6' stroke-width='2.4'%3E%3Crect x='4' y='10' width='16' height='11' rx='2'/%3E%3Cpath d='M8 10V7a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<header class="topo">
+  <div class="topo-inner">
+    <a class="marca" href="#jwt">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+      CryptoPro
+    </a>
+    <nav class="abas" aria-label="Ferramentas">
+      <a href="#cifrar" data-aba="cifrar">Cifrar</a>
+      <a href="#hash" data-aba="hash">Hash de senha</a>
+      <a href="#assinatura" data-aba="assinatura">Assinatura</a>
+      <a href="#jwt" data-aba="jwt">JWT</a>
+      <a href="#ataques" data-aba="ataques">Ataques</a>
+    </nav>
+    <a class="github" href="https://github.com/RafaelReis22/CryptoPro">GitHub</a>
+  </div>
+</header>
+
+<main class="conteudo">
+
+  <!-- JWT -->
+  <section class="painel" id="painel-jwt" aria-labelledby="titulo-jwt" hidden>
+    <h1 id="titulo-jwt">Depurador de JWT</h1>
+    <p class="sub">Cole um token para ver cabeçalho e payload, ou gere um novo. A assinatura é conferida no servidor Java com HMAC-SHA256.</p>
+    <div class="botoes" role="group" aria-label="Modo">
+      <button type="button" class="botao" data-modo-jwt="decodificar" aria-pressed="true">Decodificar</button>
+      <button type="button" class="botao botao-contorno" data-modo-jwt="gerar" aria-pressed="false">Gerar token</button>
+    </div>
+    <div class="duas-colunas">
+      <div class="coluna">
+        <div id="jwt-decodificar" class="coluna">
+          <div class="rotulo-linha"><label class="rotulo" for="jwt-token">Token codificado</label><button type="button" class="link" id="jwt-exemplo">Gerar exemplo</button></div>
+          <div class="token-caixa">
+            <pre class="token-cores" id="jwt-cores" aria-hidden="true"></pre>
+            <textarea id="jwt-token" spellcheck="false" autocomplete="off" placeholder="Cole aqui um token no formato xxxxx.yyyyy.zzzzz"></textarea>
+          </div>
+        </div>
+        <form id="jwt-form" class="cartao formulario" hidden>
+          <h2 class="rotulo">Dados do token</h2>
+          <label>Usuário (sub)<input id="jwt-sub" value="rafael" maxlength="100" required></label>
+          <label>Cargo<input id="jwt-cargo" value="admin" maxlength="100" required></label>
+          <label>Validade em minutos<input id="jwt-minutos" type="number" min="1" max="1440" value="60" required></label>
+          <p class="discreto">Assinado com a chave secreta ao lado.</p>
+          <button type="submit" class="botao alinhar-inicio">Gerar token</button>
+        </form>
+        <div class="etiquetas" id="jwt-etiquetas" aria-live="polite"></div>
+      </div>
+      <div class="coluna">
+        <article class="cartao">
+          <div class="cartao-topo"><h2 class="rotulo cor-cabecalho">Cabeçalho</h2><span class="discreto">algoritmo</span></div>
+          <pre class="codigo cor-cabecalho" id="jwt-cabecalho">—</pre>
+        </article>
+        <article class="cartao">
+          <div class="cartao-topo"><h2 class="rotulo cor-payload">Payload</h2><span class="discreto">claims</span></div>
+          <pre class="codigo cor-payload" id="jwt-payload">—</pre>
+        </article>
+        <article class="cartao">
+          <div class="cartao-topo"><h2 class="rotulo cor-assinatura">Verificar assinatura</h2><span class="discreto">HMAC-SHA256</span></div>
+          <div class="cartao-corpo">
+            <label for="jwt-segredo" class="campo-rotulo">Chave secreta</label>
+            <input id="jwt-segredo" class="mono cor-assinatura" value="chave-de-exemplo-com-pelo-menos-256-bits" maxlength="512" spellcheck="false" autocomplete="off">
+            <span class="dica" id="jwt-segredo-dica"></span>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Cifrar -->
+  <section class="painel" id="painel-cifrar" aria-labelledby="titulo-cifrar" hidden>
+    <h1 id="titulo-cifrar">Cifrar e decifrar</h1>
+    <p class="sub">AES-256-CBC com vetor de inicialização novo a cada operação, ou RSA-2048 com par de chaves.</p>
+    <div class="segmentado" role="tablist" aria-label="Algoritmo">
+      <button role="tab" type="button" aria-selected="true" data-algoritmo="aes">AES-256</button>
+      <button role="tab" type="button" aria-selected="false" data-algoritmo="rsa">RSA-2048</button>
+    </div>
+    <div class="duas-colunas">
+      <form class="cartao formulario" id="cifra-form">
+        <h2 class="rotulo">Texto</h2>
+        <label>Mensagem em texto claro<textarea id="cifra-texto" class="mono" rows="5" maxlength="2000" required>Reunião do projeto amanhã às 9h na sala 204.</textarea></label>
+        <div id="cifra-campo-chave" class="formulario">
+          <label for="cifra-chave">Chave AES (256 bits, Base64)</label>
+          <div class="linha">
+            <input id="cifra-chave" class="mono" placeholder="Vazio: gera uma chave nova" spellcheck="false" autocomplete="off">
+            <button type="button" class="botao botao-contorno" id="cifra-gerar-chave">Gerar chave</button>
+          </div>
+        </div>
+        <div id="cifra-campo-rsa" class="formulario" hidden>
+          <p class="discreto">O texto é cifrado com a chave pública e só a chave privada, guardada no servidor, abre. Até 190 bytes.</p>
+          <button type="button" class="botao botao-contorno alinhar-inicio" id="cifra-novo-par">Novo par de chaves</button>
+        </div>
+        <div class="botoes">
+          <button type="submit" class="botao">Cifrar</button>
+          <button type="button" class="botao botao-contorno" id="cifra-decifrar" disabled>Decifrar</button>
+        </div>
+      </form>
+      <section class="cartao formulario" aria-labelledby="titulo-resultado-cifra">
+        <div class="rotulo-linha"><h2 class="rotulo" id="titulo-resultado-cifra">Resultado</h2><button type="button" class="link" data-copiar="cifra-saida">Copiar</button></div>
+        <div class="saida mono" id="cifra-saida"><span class="discreto">Cifre uma mensagem para ver o resultado.</span></div>
+        <div class="partes" id="cifra-partes"></div>
+        <div id="cifra-status" aria-live="polite"></div>
+        <p class="discreto" id="cifra-nota"></p>
+      </section>
+    </div>
+  </section>
+
+  <!-- Hash -->
+  <section class="painel" id="painel-hash" aria-labelledby="titulo-hash" hidden>
+    <h1 id="titulo-hash">Hash de senha</h1>
+    <p class="sub">Compare um SHA-256 puro com PBKDF2 + sal, o formato certo para guardar senhas.</p>
+    <div class="colunas-5-7">
+      <div class="cartao formulario">
+        <form id="hash-form" class="formulario">
+          <h2 class="rotulo">Senha</h2>
+          <label>Senha para gerar o hash<input id="hash-senha" class="mono" value="xxcoquinhageladaxx" maxlength="64" required autocomplete="off"></label>
+          <button type="submit" class="botao alinhar-inicio">Gerar hashes</button>
+        </form>
+        <form id="conferir-form" class="formulario separado">
+          <label for="conferir-senha">Conferir uma tentativa de login</label>
+          <div class="linha">
+            <input id="conferir-senha" class="mono" value="xxcoquinhagelada" maxlength="64" required autocomplete="off">
+            <button type="submit" class="botao botao-contorno" id="conferir-botao" disabled>Conferir</button>
+          </div>
+          <div id="conferir-status" aria-live="polite"></div>
+        </form>
+      </div>
+      <div class="coluna">
+        <article class="cartao">
+          <div class="cartao-topo"><h2 class="rotulo cor-alerta">SHA-256 puro</h2><span class="selo selo-alerta">Não use para senhas</span></div>
+          <div class="cartao-corpo">
+            <div class="mono cor-alerta quebra" id="hash-sha">—</div>
+            <p class="discreto" id="hash-sha-nota">A mesma senha sempre dá o mesmo hash, então tabelas prontas quebram na hora.</p>
+          </div>
+        </article>
+        <article class="cartao">
+          <div class="cartao-topo"><h2 class="rotulo cor-ok">PBKDF2 + sal</h2><span class="selo selo-ok" id="hash-selo">Recomendado</span></div>
+          <div class="cartao-corpo">
+            <dl class="pares">
+              <dt>Sal</dt><dd class="mono cor-assinatura quebra" id="hash-sal">—</dd>
+              <dt>Hash</dt><dd class="mono cor-payload quebra" id="hash-pbkdf2">—</dd>
+            </dl>
+            <p class="discreto" id="hash-pbkdf2-nota">Lento de propósito: cada tentativa custa caro para quem ataca. Gere de novo e o sal muda, o hash também.</p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Assinatura -->
+  <section class="painel" id="painel-assinatura" aria-labelledby="titulo-assinatura" hidden>
+    <h1 id="titulo-assinatura">Assinatura digital</h1>
+    <p class="sub">Assine com a chave privada e qualquer um confere com a chave pública. SHA256withRSA, chaves de 2048 bits.</p>
+    <div class="duas-colunas">
+      <form class="cartao formulario" id="assinar-form">
+        <h2 class="rotulo">Mensagem</h2>
+        <label>Texto a assinar<textarea id="assinar-msg" class="mono" rows="5" maxlength="2000" required>Contrato 2026/118 aprovado. Valor: R$ 48.000,00.</textarea></label>
+        <div class="botoes">
+          <button type="submit" class="botao">Assinar</button>
+          <button type="button" class="botao botao-contorno" id="assinar-novo-par">Novo par de chaves</button>
+        </div>
+        <div class="partes">
+          <div class="parte"><strong class="cor-cabecalho">Chave privada</strong><span class="discreto">Fica no servidor, nunca sai</span></div>
+          <div class="parte"><strong class="cor-assinatura">Chave pública</strong><span class="mono discreto quebra" id="assinar-publica">—</span></div>
+        </div>
+      </form>
+      <section class="cartao formulario" aria-labelledby="titulo-assinatura-res">
+        <div class="rotulo-linha"><h2 class="rotulo" id="titulo-assinatura-res">Assinatura</h2><button type="button" class="link" data-copiar="assinar-saida">Copiar</button></div>
+        <div class="saida mono cor-cabecalho" id="assinar-saida"><span class="discreto">Assine a mensagem para ver a assinatura.</span></div>
+        <div id="assinar-status" aria-live="polite"></div>
+        <p class="discreto">Depois de assinar, edite a mensagem: a conferência roda de novo e a assinatura deixa de valer.</p>
+      </section>
+    </div>
+  </section>
+
+  <!-- Ataques -->
+  <section class="painel" id="painel-ataques" aria-labelledby="titulo-ataques" hidden>
+    <h1 id="titulo-ataques">Laboratório de ataques</h1>
+    <p class="sub">Veja por que hash puro não protege senha. Os ataques rodam só contra um usuário de teste criado aqui.</p>
+    <form class="cartao barra-ataque" id="ataque-form">
+      <label>Senha do usuário de teste<input id="ataque-senha" class="mono" value="qwerty123" maxlength="64" required autocomplete="off"></label>
+      <fieldset>
+        <legend>Como a senha está guardada</legend>
+        <div class="segmentado">
+          <label><input type="radio" name="armazenamento" value="sha256" checked><span>SHA-256 puro</span></label>
+          <label><input type="radio" name="armazenamento" value="pbkdf2"><span>PBKDF2 + sal</span></label>
+        </div>
+      </fieldset>
+      <button type="submit" class="botao" id="ataque-botao">Rodar os três ataques</button>
+    </form>
+    <div class="tres-colunas" id="ataque-resultados" aria-live="polite"></div>
+  </section>
+</main>
+
+<div class="aviso" id="aviso" role="status" aria-live="polite" hidden></div>
+</body>
+</html>
