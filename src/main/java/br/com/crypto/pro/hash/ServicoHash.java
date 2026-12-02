@@ -16,6 +16,9 @@ import java.util.Base64;
  */
 public class ServicoHash {
 
+    /** Iterações do PBKDF2, conforme recomendação OWASP 2024 para PBKDF2-HMAC-SHA256. */
+    public static final int ITERACOES_PBKDF2 = 310_000;
+
     /**
      * Gera um hash SHA-256 simples em formato hexadecimal.
      * Utilizado para integridade de dados não-sensíveis.
@@ -55,8 +58,7 @@ public class ServicoHash {
             char[] passwordChars = senha.toCharArray();
             byte[] saltBytes = Base64.getDecoder().decode(sal);
             
-            // PBKDF2 com 310.000 iterações conforme recomendação OWASP 2024
-            PBEKeySpec spec = new PBEKeySpec(passwordChars, saltBytes, 310000, 256);
+            PBEKeySpec spec = new PBEKeySpec(passwordChars, saltBytes, ITERACOES_PBKDF2, 256);
             SecretKeyFactory factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256");
             byte[] hash = factory.generateSecret(spec).getEncoded();
             
